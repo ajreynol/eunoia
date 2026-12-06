@@ -382,9 +382,10 @@ here a negative width — is sent to `none`, and a CPC type that translates to
 would go. The restriction the sort declaration does not make gets made here, in
 the one place where making it means something.
 
-**A sort needs a semantic domain.** The target semantics is
-`tools/eoc/semantics/smt.eos` in Logos's pinned Ethos compiler. Three additions
-are needed there. A value shape, added at the end of the value section because
+**A sort needs a semantic domain.** The target semantics is Logos's
+`install/defs/smt.eos` (since logos `1139ab29`, 2026-11-06; before that,
+`tools/eoc/semantics/smt.eos` in Logos's pinned Ethos compiler, which is where
+the excerpts below were read). Three additions are needed there. A value shape, added at the end of the value section because
 what is derived from their order depends on it:
 
 ```lisp

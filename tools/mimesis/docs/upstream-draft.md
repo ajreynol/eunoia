@@ -41,11 +41,12 @@ is different, and nothing on the page tells them the section applies to them:
 
 - The term needs a meaning in `install/defs/Cpc.eos`: a name, a `:term`
   translation, or a `:type` entry for a sort. No Lean proof is written for it.
-- An operation the target semantics does not have needs an entry in the Eunoia
-  compiler's `tools/eoc/semantics/smt.eos`, which also moves the compiler pin in
-  Logos's own `install/get-eo-compiler.sh` — a second pin, in the other
-  repository, that the page has no reason to mention but that this contributor
-  will meet.
+- An operation the target semantics does not have needs an entry in Logos's
+  own `install/defs/smt.eos`, the SMT-LIB semantics its installers compile
+  against by default since logos `1139ab29` (2026-11-06). Before that it lived
+  in the Eunoia compiler's `tools/eoc/semantics/smt.eos`, and adding one also
+  moved the compiler pin in `install/get-eo-compiler.sh`; a pin move is now
+  needed only when the change needs something new of the compiler itself.
 - Regeneration produces **no new rule file and therefore no `sorry`**. What
   breaks is an existing rule's proof: for an operator with an evaluation case,
   `evaluate`'s.

@@ -230,7 +230,8 @@ an existing rule rather than adding one. Do not use `--rules` against the main
 
 A rule using existing operators may need no new semantic declarations. A new
 operator needs its meaning specified in `install/defs/Cpc.eos`, and possibly
-an extension to the compiler's `tools/eoc/semantics/smt.eos`. Generated
+an extension to the SMT-LIB semantics in Logos's `install/defs/smt.eos`
+(formerly the compiler's `tools/eoc/semantics/smt.eos`). Generated
 `Spec.lean` and the model modules reflect those inputs; a hand edit to them
 will be overwritten. See [the installer documentation][install] for this case,
 and [extending CPC with a new theory operator](extending-cpc-operators.md) for
@@ -372,8 +373,10 @@ The [cvc5 documentation][cvc-doc] gives two explicit ways to proceed:
   pin update is needed**. Logos cannot check proofs using expert rules; they
   are outside its calculus and cause parse errors.
 - Keep the reasoning in safe mode, but explicitly exclude the rule from Logos's
-  correctness coverage in `install/defs/Cpc.eos`, following its existing
-  `(define-rule beta-reduce :exclude)` example. Regenerate, test that a proof
+  correctness coverage in `install/defs/Cpc.eos` with
+  `(define-rule <name> :exclude)`, the form its `beta-reduce` once used (CPC no
+  longer has that rule, and as of logos `c88e4c2d` the set excludes nothing).
+  Regenerate, test that a proof
   using it reports `incomplete`, land that Logos change, and update the pin.
 
 Exclusion records a limitation; it does not prove the rule. It still requires

@@ -176,6 +176,15 @@ escaping rule at a named revision. Whether that behaviour defines the language
 remains [the parent's `D1`](../../docs/discussion.md). Maintaining the reference
 does not settle open language questions.
 
+**Brought up to Ethos `4387d4c6` on 2026-12-06.** The reference now records
+the language changes since the import -- fallback cases (`:K-fallback`),
+`:args` on proof rules, `:inhabited` on sorts, `:ordered` on datatypes of the
+embedding, typed binder parameters -- in a
+[change table](docs/eos.md#changes-since-the-import) and in the sections they
+belong to. It also follows the CPC set out of Ethos: `development-cpc.eos` was
+removed in `c6844e9f`, Logos's `install/defs/Cpc.eos` is now the input set its
+examples come from, and Ethos ships only a regression fixture.
+
 ## Layout
 
 [`docs/README.md`](docs/README.md) indexes this project's documents.

@@ -96,7 +96,8 @@ disagreement goes into a ledger rather than into a correction of the manual.
 definition maintained here for those configuration files. It was copied from
 Ethos's Eunoia compiler documentation on 2026-09-19, with its source revision
 recorded; ethos has since removed its copy and links here, as of ethos
-`30775b2`. Corrections and future definition updates belong there; the compiler
+`30775b2`. It was last brought up to the compiler at ethos `4387d4c6`
+(2026-12-06). Corrections and future definition updates belong there; the compiler
 implementation and individual semantics sets remain with their own projects.
 
 **The `.eo` account does not propose language changes.** Where Eunoia is

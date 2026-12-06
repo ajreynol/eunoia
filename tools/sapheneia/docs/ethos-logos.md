@@ -440,6 +440,17 @@ matched by string, with no existence check and no dependency closure. A typo
 excludes nothing, silently, and dropping a symbol means finding its rule and its
 helpers by hand — which is why the four companions are listed one by one above.
 
+**Update 2026-12-06 (read, not run), at logos `c88e4c2d`.** The row no longer
+describes logos. CPC no longer has a beta-reduction rule (logos `8052a7a4`,
+*Remove beta reduction, translation of beta redexes*), and `install/defs/Cpc.eos`
+excludes nothing: `lambda` is transformed into a curried chain of the target's
+`lam`, which has no type and no value, so a term containing one is translated
+but means nothing to the model. The proper-subset statement above was true of
+the calculus at `be479120`; whether any CPC proof ethos accepts still falls
+outside what logos reads has not been re-checked. Left in the ledger, marked
+here rather than rewritten, because it is the record of what the first cut
+read.
+
 ---
 
 ## Commands and the proof file
@@ -521,7 +532,13 @@ logos pins the compiler by commit — at logos `be479120`,
 `ETHOS_VERSION="406b5499…"`, the head of `ethosEoc3` when the pin was last
 advanced — so what the compiler emits changes only on purpose. The pin was 11
 commits behind the local `ethosEoc3` checkout as this was written. At logos
-`main` (`a1871ba2`) the pin is ethos `30775b24`, on ethos `main`.
+`main` (`a1871ba2`) the pin is ethos `30775b24`, on ethos `main`. **At logos
+`c88e4c2d` (2026-12-06) the pin, now in `install/get-eo-compiler.sh`, is ethos
+`604726b5`, five commits behind ethos `main` (`4387d4c6`)**; of the five, only
+`4387d4c6` touches a compiler plugin (rust-meta), and none touches
+`tools/eoc`. Logos also keeps its own SMT-LIB semantics,
+`install/defs/smt.eos`, since `1139ab29`, so the target a run compiles against
+is no longer the pinned compiler's.
 
 That is the right design and it has a consequence worth stating: **a divergence
 read off the current ethos tree is not necessarily a divergence in the Lean

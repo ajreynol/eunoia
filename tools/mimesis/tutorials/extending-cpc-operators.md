@@ -302,7 +302,8 @@ development checkout is where the meaning is given. There are three cases:
 ```
 
 The third case is that the operation is genuinely new to the target, which lives
-in the Ethos compiler's `tools/eoc/semantics/smt.eos`, one theory to a section.
+in Logos's `install/defs/smt.eos`, one theory to a section (until logos
+`1139ab29`, 2026-11-06, in the Ethos compiler's `tools/eoc/semantics/smt.eos`).
 An entry there gives the typing and the evaluation, and `int.pow2`'s own is:
 
 ```lisp
