@@ -43,6 +43,23 @@ corresponding programs.
 was checked against an `ethos-eoc` build of that commit; the
 probe is at the [end](#how-to-re-check).
 
+**Re-read 2026-12-06 against ethos `main` (`4387d4c6`)**, which `4d1ba77c` is
+not an ancestor of. The manual sentence each row quotes or paraphrases is still
+there, unchanged, so every row stands *as a reading*. **No build was run**, so
+the run claims are still those of `4d1ba77c`. Two additions bear on rows
+without answering them:
+
+- **The manual now says what it is.** Its opening: it "describes Eunoia as
+  implemented by Ethos … It is not an independent language standard", and a
+  disagreement between it and the implementation "needs review by the
+  maintainers". That changes the standing of every row here, not its content:
+  a row is now a disagreement the manual itself says should be reviewed.
+- **`MD-08`** — the "must use `as`" sentence is unchanged, and new text follows
+  it: `as` may also qualify a symbol that is not ambiguous, and selects among
+  overloads by return type ([`feedback.md`](feedback.md) `EOM-17`). Neither
+  says what a *bare* use of an ambiguous symbol is, which is what the row is
+  about.
+
 ---
 
 ## MD-01
@@ -511,6 +528,11 @@ Accepted iff the question evaluates to `true`; run it again with `false` to
 distinguish `false` from *did not evaluate*. For the rows about what a command
 accepts, the file itself is the probe and the exit status is the answer. Widths
 are read with `(eo::len t)`.
+
+*(pending [ethos #315](https://github.com/cvc5/ethos/pull/315))* Run the probe
+as a **signature**, in a file ending `.eo`. If that PR lands, an `eo::`
+operator does not parse in a proof file, so the same probe run as a proof fails
+for that reason and says nothing about the question.
 
 Built from `ethosEoc3` at `4d1ba77c`:
 `ethos-eoc` is an ethos binary carrying the compiler plugins

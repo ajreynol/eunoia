@@ -636,6 +636,11 @@ place of `true`, and the three outcomes are distinguished: first file checks =
 `eo::requires` leaves a ground unreduced type, which is what the declaration
 rejects.
 
+*(pending [ethos #315](https://github.com/cvc5/ethos/pull/315))* Run the probe
+as a **signature**, in a file ending `.eo`. If that PR lands, an `eo::`
+operator does not parse in a proof file, so the same probe run as a proof fails
+for that reason and says nothing about the question.
+
 Where a *width* rather than a truth value is wanted, `(eo::len t)` reads one, so
 `(eo::is_eq (eo::len <term>) 5)` asks how wide a bit-vector came out. An earlier
 form of the same probe put the answer in a bit-vector width directly —

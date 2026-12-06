@@ -30,23 +30,36 @@ carries the result, and what was actually looked at is in
 [the recheck](#the-recheck-2026-09-18) at the bottom — **each fixed row names
 the line in the current manual that fixed it**, so disagreeing costs one look.
 
+**Rechecked again 2026-12-06 against ethos `main` (`4387d4c6`).** None of the
+three revisions above is an ancestor of `main` (they are on branches), so this
+recheck reads `main`'s manual directly. Eight rows stand, two are **partly
+answered** by new text (`EOM-04`, `EOM-05`), and three new rows come from the
+added text and from what it leaves out (`EOM-16`, `EOM-17`, `EOM-18`). Ethos
+[PR #315](https://github.com/cvc5/ethos/pull/315), open and unmerged at
+`11dff1b9`, would bear on `EOM-04` and `EOM-05` again; its effect is noted on
+those rows and marked *pending*. See
+[the second recheck](#the-recheck-2026-12-06).
+
 | id | where | in one line | kind | state |
 | --- | --- | --- | --- | --- |
 | [EOM-01](#eom-01) | *Full syntax for Eunoia commands* | `<term>` cannot derive a literal | grammar | **fixed** `21fc6c7d` |
 | [EOM-02](#eom-02) | *Full syntax for Eunoia commands* | `<datatype-dec>` cannot derive `par` | grammar | **fixed** `21fc6c7d` |
-| [EOM-03](#eom-03) | *Full syntax for Eunoia commands* | `(! <term> <attr>+)` is in the grammar and nowhere in the prose | undocumented | stands `21fc6c7d` |
-| [EOM-04](#eom-04) | *Overview of Eunoia's features* | `eo::define` is named once and never described | undocumented | stands `21fc6c7d` |
-| [EOM-05](#eom-05) | *Command line options*, grammar | `let` appears only as something an option turns off | undocumented | unchanged |
-| [EOM-06](#eom-06) | *Full syntax*, *Declaring theory signatures* | `declare-sort` is in the grammar and not in the prose | undocumented | stands `21fc6c7d` |
-| [EOM-07](#eom-07) | *Declaring theory signatures* | discriminators and updaters are promised and never described | undocumented | stands `21fc6c7d` |
+| [EOM-03](#eom-03) | *Full syntax for Eunoia commands* | `(! <term> <attr>+)` is in the grammar and nowhere in the prose | undocumented | stands `4387d4c6` |
+| [EOM-04](#eom-04) | *Overview of Eunoia's features* | `eo::define` is named once and never described | undocumented | **partly answered** `4387d4c6` |
+| [EOM-05](#eom-05) | *Command line options*, grammar | `let` appears only as something an option turns off | undocumented | **partly answered** `4387d4c6` |
+| [EOM-06](#eom-06) | *Full syntax*, *Declaring theory signatures* | `declare-sort` is in the grammar and not in the prose | undocumented | stands `4387d4c6` |
+| [EOM-07](#eom-07) | *Declaring theory signatures* | discriminators and updaters are promised and never described | undocumented | stands `4387d4c6` |
 | [EOM-08](#eom-08) | *Computational Operators* | the strictness rule has more exceptions than it names | inconsistent | unchanged |
 | [EOM-09](#eom-09) | *Computational Operators* | "value" carries two unrelated meanings | terminology | unchanged |
 | [EOM-10](#eom-10) | *Arithmetic operators* | whether an operator preserves its arguments' literal category is only observable from examples | unstated rule | unchanged |
-| [EOM-11](#eom-11) | *Chainable*, *Pairwise* | "neutral element" is used where "nil terminator" is meant | terminology | stands `21fc6c7d` |
+| [EOM-11](#eom-11) | *Chainable*, *Pairwise* | "neutral element" is used where "nil terminator" is meant | terminology | stands `4387d4c6` |
 | [EOM-12](#eom-12) | *Declaring Parameterized Constants*, *Proofs as terms* | `(Quote u)` and `~>` are two notations for one or two things | inconsistent | unchanged |
 | [EOM-13](#eom-13) | six places | the attribute contracts use *must*, *should* and *typically* interchangeably | normative language | unchanged |
 | [EOM-14](#eom-14) | *The :opaque annotation* | the rule about opaque argument order is stated as a consequence | unstated rule | unchanged |
-| [EOM-15](#eom-15) | *List operators*, *Parametric Nil terminators* | `eo::nil`'s arity is given as two and used as one | inconsistent | stands `21fc6c7d` |
+| [EOM-15](#eom-15) | *List operators*, *Parametric Nil terminators* | `eo::nil`'s arity is given as two and used as one | inconsistent | stands `4387d4c6` |
+| [EOM-16](#eom-16) | *Example: Basic Definitions*, *Binder* | `define` is called a "(hygienic)" macro, and its substitution is then said to capture | inconsistent | new `4387d4c6` |
+| [EOM-17](#eom-17) | *Ambiguous Functions*, *Overloading* | SMT-LIB `as` now has three readings, given in three places, with no rule for combining them | unstated rule | new `4387d4c6` |
+| [EOM-18](#eom-18) | *Literal types* | which characters a string literal may hold is in `NEWS.md` and not in the manual | undocumented | new `4387d4c6` |
 
 ---
 
@@ -276,6 +289,64 @@ argument is optional and that omitting it is stuck whenever the terminator is
 non-ground — but the one-argument form should appear in the operator list if it
 is legal.
 
+### EOM-16
+
+**Where.** *Example: Basic Definitions*: "Since `define` commands are treated as (hygienic)
+macro definitions, …". Versus *Binder*, added in ethos `855fb3fe`: "The macros
+`eo::define` and `define` rely on this: their substitution captures variables",
+with an example in which the inner `forall` captures the `x` of `(P x)`.
+
+**What.** *Hygienic* ordinarily means a macro does not capture. The first
+sentence may mean only that a `define`'s *parameter names* cannot clash with
+names at the use site, which is consistent with the second; but a reader who
+takes the usual meaning reads the two sentences as contradicting each other.
+This account made exactly that reading, and was wrong about `define` for it
+([`manual.md`](manual.md) §3.2).
+
+**Suggested.** Say what *hygienic* covers there — parameters, not object
+variables — or drop the word and point to the capture paragraph.
+
+### EOM-17
+
+**Where.** *Ambiguous Functions* ("All uses of ambiguous functions must use the
+SMT-LIB syntax `as`" — the annotation supplies an opaque type argument); the
+paragraph after it, added in ethos `8d0e4872` ("The syntax `as` may also be
+used on symbols that are not ambiguous … `(as c T)` is `c` if `c` has type
+`T`"); and *Overloading*, added in the same commit ("`(as c T)` is the most
+recently declared symbol named `c` that has type `T`").
+
+**What.** Three readings of one syntax: an argument, a type check, and a
+selection among declarations. Each is stated where it applies, and none says
+what happens where two apply — an overloaded symbol one of whose declarations
+is ambiguous, or `T` non-ground on a symbol with both kinds of declaration. The
+second paragraph also requires `T` to be ground "in contrast to ambiguous
+functions", which is the only sentence that relates two of the readings.
+
+**Why it matters.** `as` decides which term a proof denotes, and term identity
+is syntactic ([account-vs-manual](account-vs-manual.md) `MD-08` is a case where
+an `as` and a bare use differ).
+
+**Suggested.** One paragraph, where `as` is first introduced, giving the order
+in which the readings are tried.
+
+### EOM-18
+
+**Where.** *Literal types*, which gives the escape sequences of a string
+literal and nothing else about its characters. Versus Ethos's `NEWS.md` for
+0.2.6: tab, carriage return and newline "are now an error in string literals,
+where they must be encoded as escape sequences", other control characters such
+as NUL likewise, and in quoted symbols tab, carriage return and newline are
+kept.
+
+**What.** A rule about what a string literal may contain, which changes which
+files parse, is stated in the release notes and not in the manual. Before it
+those characters were dropped silently, so `|a<TAB>b|` and `|ab|` were one
+variable: the change is observable in term identity, not only in error
+messages.
+
+**Suggested.** A sentence under *Literal types* saying which characters a
+string literal and a quoted symbol may hold, next to the escape sequences.
+
 ---
 
 ## The recheck, 2026-09-18
@@ -332,3 +403,53 @@ ones — they were the two a grammar could decide, which is not the same thing.
 That the manual is now correct where these rows are silent. Or that anybody in
 ethos has seen this page: they have not, and carrying it upstream is a person's
 act.
+
+---
+
+## The recheck, 2026-12-06
+
+**Read against ethos `main` (`4387d4c6`)**, by grepping `main`'s manual for each
+row's own subject, as the first recheck did, **and** by reading every hunk of the
+manual that changed after `21fc6c7d`. It is still not a fresh pass over the
+whole manual. Nothing was run.
+
+**`21fc6c7d` is on a branch (`hk-0918`), not on `main`.** So are `3cf1c03` and
+`4d1ba77c`. `main`'s manual contains both grammar fixes recorded below
+(`EOM-01`, `EOM-02`) and the scope statement that opens the manual, so the two
+fixed rows stay fixed.
+
+**Eight stand, with the sentence they cite unchanged:** `EOM-03`, `EOM-06`,
+`EOM-07`, `EOM-11`, `EOM-15` by grep, as before; and `EOM-08` (*"Apart from
+`eo::ite`, the evaluation of all operators assume…"*), `EOM-12` (the `~>`
+note) and `EOM-14` (*"Opaque arguments should always be expected before other
+arguments"*), whose sentences are word for word what the rows quote. Those
+three are still judgement, so *stands* here means only that the text they
+judged has not moved. `EOM-09`, `EOM-10` and `EOM-13` were not looked at.
+
+**Two are partly answered:**
+
+- **`EOM-04`** — `eo::define` now has a second mention, in *Binder*, which says
+  its substitution captures variables, and *Command line options* says a proof
+  should use `define` or `eo::define` where it would write `let`. Still not in
+  the operator lists or the grammar, and still without an example of its own.
+  *Pending [#315](https://github.com/cvc5/ethos/pull/315):* `eo::define`
+  becomes signature-only and proofs use `define`, while the overview's one
+  description still recommends `eo::define` for sharing subterms with no
+  mention of where it may be written — sharing being what proofs need most.
+- **`EOM-05`** — `let` is now described: SMT-LIB's, supported in reference
+  files, non-capturing, refused where it would capture, and "never supported in
+  proofs"; `--no-parse-let` is now said to apply to reference files. What is
+  left is sharper than before: the *Term evaluator* example still writes `let`
+  inside a program body, in a signature, which is neither a reference file nor
+  a place the new text allows it. *Pending
+  [#315](https://github.com/cvc5/ethos/pull/315):* the option's note says
+  proofs should use `define` (dropping `eo::define`), and a new paragraph under
+  the kinds of input file says `eo::` symbols are signature-only.
+
+**Three are new**: `EOM-16` and `EOM-17` from text added since the last
+recheck, and `EOM-18` from a change `NEWS.md` records and the manual does not. Other additions were folded into the account
+([`manual.md`](manual.md) §2.5, §3.5, §3.8, §4.9, §9.1) without a row, because
+the manual states them plainly: the maximum code point, the requirement that a
+literal category have a `declare-consts` before its type is needed, `reset`,
+`:let-binder`, and the reading of reference files.
+

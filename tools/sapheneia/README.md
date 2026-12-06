@@ -35,6 +35,10 @@ manual for a *program* — it opens with how to build the executable, its
 normative sentences are about what Ethos does, and the boundary between *the
 language requires this* and *this implementation happens to do this* is not
 drawn anywhere, because a manual for one implementation has no reason to draw it.
+Since 2026-09 the manual says so itself: it "describes Eunoia as implemented by
+Ethos … It is not an independent language standard", and a disagreement
+between it and the implementation needs the maintainers' review. It names the
+boundary and leaves it undrawn, which is the gap this project works in.
 
 Making that boundary explicit is one way this project investigates a better
 manual: readers should be able to distinguish what Eunoia requires from what
@@ -197,6 +201,18 @@ proof rules are the ones worth reading, and the chapters on files and on the
 grammar are thin. Nothing here has been checked by anybody who knows Eunoia.
 The feedback ledger has entries and none of them has been carried anywhere.
 
+**Rechecked 2026-12-06 against ethos `main` (`4387d4c6`)**, reading the manual
+and running nothing. The account now covers what the manual has added since:
+`:let-binder`, variable capture, the three readings of `as`, the maximum code
+point, literal categories needing a `declare-consts`, `reset`, and the reading
+of reference files. One correction to the account came out of it: §3.2 had
+called `define` hygienic, and the manual now says its substitution captures.
+The feedback ledger gained three rows (`EOM-16` to `EOM-18`) and two older rows
+are partly answered; every disagreement row still stands as a reading. Ethos
+[PR #315](https://github.com/cvc5/ethos/pull/315), which makes the `eo::`
+builtins signature-only, is folded in and marked *pending #315*, since it was
+open and unmerged at `11dff1b9`.
+
 **The comparison, first cut 2026-09-17.** Twenty rows, read against ethos
 `ethosEoc3` (`4d1ba77c`) and logos `main` (`be479120`). Its ethos-side claims
 were run against a build; its logos-side claims were read off generated Lean and
@@ -219,7 +235,7 @@ answered; an unfiled disagreement is one project's opinion of another's prose.
 
 **What would change it:** a counted set of divergences between the manual and
 this account, with the answers that came back. The ledger is the raw material and
-is currently fifteen rows that have gone nowhere.
+is currently eighteen rows that have gone nowhere.
 
 Stated because it is worth stating, and not because anything asks for it: the
 shared [`policy.md`](https://github.com/ajreynol/kanon/blob/main/docs/policy.md)

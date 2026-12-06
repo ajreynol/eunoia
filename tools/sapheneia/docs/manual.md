@@ -14,7 +14,27 @@
 > unjudged. What we do not do is assume it settles in either direction. See
 > [`../README.md`](../README.md) for why this exists.
 >
-> Read against `user_manual.md` at `ethosEoc3` (`3cf1c03`).
+> Read against `user_manual.md` at `ethosEoc3` (`3cf1c03`). **Rechecked
+> 2026-12-06 against ethos `main` (`4387d4c6`)**, whose manual adds a scope
+> statement, `:let-binder`, a rule for variable capture, two more uses of `as`,
+> a configurable maximum code point, a requirement on literal categories, and a
+> fuller account of reference files. The sections those touch say so where they
+> changed (§1.1, §2.5, §3.2, §3.4, §3.5, §3.6, §3.7, §3.8, §4.9, §5.4, §9.1,
+> §10, §11). That recheck *read* the manual and did not run a build, so nothing
+> it added is marked **[verified]**.
+>
+> It also takes in ethos [PR #315](https://github.com/cvc5/ethos/pull/315)
+> (*Another tightening of parser*), **open and unmerged** at head `11dff1b9` on
+> 2026-12-06, which makes the `eo::` builtins signature-only. What depends on it
+> is marked *(pending #315)*, and should be re-read if the PR changes or is
+> closed.
+>
+> The manual now opens by saying it "describes Eunoia as implemented by Ethos,
+> including the intended behavior and restrictions of this checker. It is not an
+> independent language standard", and that a disagreement between manual and
+> implementation needs the maintainers' review. That is the boundary this
+> account exists to draw, now acknowledged from the other side: the manual does
+> not claim to draw it either.
 
 ## How to read this
 
@@ -86,16 +106,30 @@ arrives*, not by anything written in it:
 | **proof** | named on the command line without a `.eo` extension, or streamed | Eunoia commands |
 | **reference** | pulled in by `reference` | SMT-LIB 2.6 commands |
 
-Signatures and proofs accept the same commands; the distinction between them is
-that literal-normalization options apply to proofs and reference files and never
-to signatures ([§3.5](#35-literal-categories)). Convention puts declarations,
+Signatures and proofs accept almost the same commands. The distinctions between
+them are that literal-normalization options apply to proofs and reference files
+and never to signatures ([§3.5](#35-literal-categories)), and that `reset` is
+not permitted in a signature ([§3.8](#38-the-remaining-commands)). `let` is
+read only in reference files, and never in a proof ([§9.1](#91-reference-inputs)).
+
+*(pending #315)* A third, and much larger, difference: **the builtin symbols
+beginning `eo::` are supported only in signatures.** In proofs and reference
+files, following SMT-LIB, `:` is not a symbol character, so `(eo::add 1 2)` is
+not even parsed there, and a proof shares subterms with `define` rather than
+`eo::define`. Since a program body and a rule's requirements are written almost
+entirely in `eo::` operators, a proof can then declare constants and use
+`define`, but in practice cannot define programs or rules.
+
+Convention puts declarations,
 programs and rules in signatures and `assume`/`step` in proofs, but the language
 does not enforce it — a signature may contain a proof and a proof may declare
 constants.
 
 > **Unsettled.** A role is not a property of a file, so the same text is
 > well-formed or not depending on how it was invoked. Nothing in a file records
-> the role it was written for.
+> the role it was written for. *(pending #315)* With `eo::` signature-only this
+> stops being a matter of literal identity alone: the same text can fail to
+> *parse* in one role and be a signature in another.
 
 ### 1.2 The pipeline, and why it matters
 
@@ -254,6 +288,7 @@ The language's entire builtin vocabulary at the term level:
 | `_` | higher-order function application |
 | `Bool` | the Boolean type |
 | `true`, `false` | its two values |
+| `eo::max_code_point` | a numeral: the greatest code point a string character may have |
 
 Plus two builtin declarations that behave as if a signature had made them:
 
@@ -266,6 +301,19 @@ Plus two builtin declarations that behave as if a signature had made them:
   (-> T eo::List eo::List) :right-assoc-nil eo::List::nil)
 ```
 
+`<boolean>` cannot be given a different type rule: a `declare-consts <boolean>`
+in a signature is an error, since the declaration above is already made.
+
+`eo::max_code_point` is `196607` (`0x2FFFF`), SMT-LIB 2.6's bound, unless the
+checker is told otherwise ([§3.5](#35-literal-categories)); a signature writes
+it rather than the number so that what it says of strings does not depend on
+the bound chosen.
+
+> **Implementation.** Ethos sets it with `--max-code-point=X`, anywhere from
+> `127` to `1114111` (`0x10FFFF`), and not with `set-option`. The manual lists
+> it among the operators, under *Constants*; it is placed here because it takes
+> no arguments.
+
 `eo::List` is heterogeneous — its `cons` takes an element of any type — and is
 *not* itself a datatype in the sense of [§3.6](#36-datatypes), so the datatype
 operators do not apply to it. It exists to be the return type of
@@ -277,7 +325,9 @@ declarations are described in
 [chapter 8](#8-proof-rules-as-programs).
 
 Everything else spelled `eo::` is an operator rather than a constant, and lives
-in [chapter 5](#5-evaluation).
+in [chapter 5](#5-evaluation). *(pending #315)* None of the `eo::` names,
+constants included, can be written in a proof or a reference file
+([§1.1](#11-three-file-roles)).
 
 ---
 
@@ -335,10 +385,28 @@ The optional attributes are the variadic annotations, and are
 ```
 
 This is not a function definition. It binds `<symbol>` to the term, and every
-later occurrence of `<symbol>` is replaced by it — hygienically, so a parameter
-name in the body cannot capture anything at the use site. With an empty
-parameter list it names a term; with parameters it names a lambda that is
-applied at expansion time.
+later occurrence of `<symbol>` is replaced by it. With an empty parameter list
+it names a term; with parameters it names a lambda that is applied at expansion
+time.
+
+**Substitution captures variables.** A variable is its name and its type
+([§4.9](#49-binder)), so substituting a term under a binder does not rename the
+binder's variables, and a free variable of the substituted term that shares one
+is captured. The manual states this for `define` and `eo::define` alike:
+
+```smt
+(forall ((x Int)) (eo::define ((y (P x))) (forall ((x Int)) y)))
+  ==  (forall ((x Int)) (forall ((x Int)) (P x)))
+```
+
+*An earlier draft of this section called the expansion hygienic, following the
+manual, which still calls `define` a "(hygienic) macro" a few sections before
+it says substitution captures. Which one *hygienic* means there is
+[`feedback.md`](feedback.md) `EOM-16`.* SMT-LIB's `let`, which only reference files
+read, does not capture, and Ethos refuses a `let` that would ([§9.1](#91-reference-inputs)).
+
+In a proof, which may not use `let`, shared subterms are written with
+`define`. *(pending #315)* Not with `eo::define`, which becomes signature-only.
 
 Because expansion happens at stage 3 of the pipeline, a defined symbol never
 survives into a term. There is no `notId` in the result of parsing
@@ -445,6 +513,19 @@ the return type, and `(as c T)` is the application of `c` to `T`. So
 The same treatment applies to datatype constructors whose return type has a
 parameter that appears in no field ([§3.6](#36-datatypes)).
 
+**`as` on a symbol that is not ambiguous is something else**: an SMT-LIB 2.6
+qualified identifier, which checks a type and adds nothing. `(as c T)` is `c` if
+`c` has type `T`, and `((as f T) t1 … tn)` is `(f t1 … tn)` if that has type
+`T`; otherwise the term is ill-typed. Here `T` must be ground. Where the symbol
+is overloaded, the same syntax selects a declaration
+([§3.7](#37-overloading)). So one piece of syntax has three readings, and which
+applies is decided by the declarations of the symbol it annotates.
+
+> **Unsettled.** The manual gives the three readings in three places and does
+> not say how they combine: what `as` means on a symbol with both an ambiguous
+> and a non-ambiguous declaration, or on an overloaded ambiguous one.
+> [`feedback.md`](feedback.md) `EOM-17`.
+
 ### 3.5 Literal categories
 
 Literals are not builtin. A signature says what a whole syntactic category of
@@ -469,7 +550,22 @@ The six categories, with their surface syntax:
 **A quote inside a string is written twice.** `"he said ""no"""` is one string
 literal holding one pair of quotes, which is SMT-LIB 2.6's rule; the manual
 also gives `\u{d…}` and `\u d4 d3 d2 d1` for a character by hexadecimal code,
-and a backslash before anything else is an ordinary backslash. The
+and a backslash before anything else is an ordinary backslash. An escape is
+valid only if its code is at most `eo::max_code_point` ([§2.5](#25-the-builtin-constants));
+one that is not stands for its own characters, so `"\u{30000}"` is a string of
+nine characters under the default bound. `\u{…}` takes up to five hex digits,
+or six when the bound itself has six.
+
+> **Implementation.** Per Ethos's `NEWS.md` for 0.2.6 (on `main`; the manual
+> does not say it), tab, carriage return and newline in a string literal are
+> errors and must be written as escapes, e.g. `\u{9}`, as are other control
+> characters such as NUL. In a quoted symbol they are kept. Earlier versions
+> dropped them silently. [`feedback.md`](feedback.md) `EOM-18`.
+
+> **Unsettled.** Because the bound is a checker setting, the same string
+> literal can denote one character or nine depending on how the checker was
+> invoked — the same kind of dependence on something outside the text as
+> literal normalization's dependence on a file's role, below. The
 configuration language `.eos` escapes the other way round and is
 [`eos.md`](eos.md) §2's; the two must not be read with one lexer.
 
@@ -485,7 +581,12 @@ a checker setting.
 
 **A literal's category is fixed at parse time and is independent of its type.**
 `#b1010` is a binary literal whether or not any `declare-consts <binary>` has
-been seen; what `declare-consts` supplies is the type rule. The computational
+been seen; what `declare-consts` supplies is the type rule. That rule is
+needed as soon as a literal's type is: **typing a literal of a category with no
+`declare-consts`, or a builtin operator that returns one, is an error** — so
+`eo::len` needs a rule for `<numeral>`, `eo::nameof` one for `<string>`, and
+so does every `eo::var`, binder syntax included, since a variable's name is a
+string. `<boolean>` is the exception, being builtin. The computational
 operators dispatch on the *category*, never on the type, which is why the
 arithmetic operators in [§5.4](#54-arithmetic-boolean-string-and-conversion)
 behave the same in every signature.
@@ -509,7 +610,10 @@ which evaluates to `(BitVec 3)`.
 In proof and reference files, decimals are read as rationals and hexadecimals as
 binaries by default, and numerals can optionally be read as rationals. In
 signature files none of this happens. So in a signature `#xf` and `#b1111` are
-different terms of different categories, and `(eo::add #x1 #b0001)` is stuck.
+different terms of different categories, and `(eo::add #x1 #b0001)` is stuck;
+and a signature that writes a decimal or hexadecimal literal needs a
+`declare-consts` for `<decimal>` or `<hexadecimal>` itself, where a proof needs
+the one for the category the literal is normalized to.
 
 > **Unsettled.** The same text therefore denotes different terms depending on
 > which role the file was given ([§1.1](#11-three-file-roles)). This is
@@ -549,9 +653,12 @@ rather than once per datatype.
 > in the wild declare their own tester predicates by hand, which suggests the
 > sentence may be aspirational.
 
-> **Unsettled.** `par` does not appear in the grammar in the manual's appendix,
-> which gives `<datatype-dec> ::= (<cons-dec>+)` and so cannot derive the
-> parametric form the manual's own example uses.
+*`par` was missing from the manual's grammar when this was first written; it
+has been added ([§10](#10-grammar)).*
+
+An ambiguous constructor **must** be written with `as`, and since ethos
+`8d0e4872` a constructor (or any symbol) that is not ambiguous **may** be, as a qualified
+identifier ([§3.4](#34-ambiguous-functions)).
 
 ### 3.7 Overloading
 
@@ -582,9 +689,23 @@ and order-dependent, and the order is the order of the declarations in the file.
 `(eo::as t (-> T1 … Tn T))` evaluates to the atomic term `s` sharing `t`'s name
 for which `(s k1 … kn)` has type `T`, with `ki` fresh of type `Ti`; the most
 recent such `s` if several, and stuck if none. Note that this is a *computational
-operator* and takes a full function type, which is not the same thing as
-SMT-LIB's `as` in [§3.4](#34-ambiguous-functions) — `as` supplies an argument,
-`eo::as` picks a declaration.
+operator* and takes a full function type.
+
+SMT-LIB's `as` also picks a declaration, by **return type** rather than by
+function type, and at parse time rather than by evaluation:
+`((as f T) t1 … tn)` is `(s t1 … tn)` for the most recently declared `s` named
+`f` such that `(s t1 … tn)` has type `T`, and `(as c T)` is the most recently
+declared `c` of type `T`.
+
+```smt
+(declare-const f (-> Int Int))
+(declare-const f (-> Int Bool))
+((as f Int) 1)                           ; the first declaration
+```
+
+On an ambiguous symbol the same syntax instead supplies an argument
+([§3.4](#34-ambiguous-functions)). *An earlier draft said `as` only ever
+supplies an argument; the manual has since documented the other two readings.*
 
 ### 3.8 The remaining commands
 
@@ -594,7 +715,7 @@ SMT-LIB's `as` in [§3.4](#34-ambiguous-functions) — `as` supplies an argument
 | `(reference <string> <term>?)` | read that file as a reference input; [chapter 9](#9-files) |
 | `(set-option <attr>)` | set a parser option from within a file |
 | `(echo <string>?)` | print |
-| `(reset)` | discard all declarations and definitions |
+| `(reset)` | discard all declarations and definitions, forget which files were included (so they can be included again), and turn off the checks of an earlier `reference`. Not permitted in a signature (`.eo`) file |
 | `(exit)` | stop |
 
 ---
@@ -861,10 +982,39 @@ that same term again. There is no α-renaming and no scope-sensitive identity:
 binding is a matter of which constructor was applied, and the language does not
 distinguish a bound occurrence from a free one.
 
+The same identity is why substitution captures: putting `(P x)` under a
+binder of `x`, by `define` or `eo::define`, yields a term in which that binder
+binds it ([§3.2](#32-define-is-a-macro)).
+
+The constructor given to `:binder` must not depend on the parameters of a
+constant declared with `declare-parameterized-const`.
+
 > **Unsettled.** Nothing in the language relates a binder's variable list to the
 > variables occurring in its body. `(forall (@cons x) (P y))` is an ordinary
-> well-typed term. Capture, shadowing and freshness are entirely the signature
-> author's problem, and no operator reports on them.
+> well-typed term. Shadowing and freshness are entirely the signature author's
+> problem, and no operator reports on them. Capture now has a stated answer —
+> substitution captures — but only as a consequence the manual draws, not as
+> something a signature can ask about.
+
+#### `:let-binder`
+
+The same idea for SMT-LIB's `let` list. A constant marked
+`:let-binder (pair cons)` accepts `((x1 t1) … (xn tn))` as its first argument:
+each `xi` is bound, while the remaining arguments are parsed, to the variable
+`(eo::var "xi" T)` where `T` is the type of `ti`, and the list becomes `pair`
+applied to each variable and its term, under `cons`.
+
+```smt
+(declare-parameterized-const myLet ((T Type :implicit)) (-> @List T T)
+  :let-binder (@pair @cons))
+
+(myLet ((y true)) (P y))  ⇝  (myLet (@cons (@pair y true)) (P y))   where y ≡ (eo::var "y" Bool)
+```
+
+**Nothing is substituted.** The body keeps `y`; a let binder is syntax for
+building the list, and replacing the variables by their terms is a proof
+rule's job if a calculus wants it. Like `:binder`, it does not make a constant
+variadic, and its constructors may not depend on a declaration's parameters.
 
 ### 4.10 Parametric nil terminators
 
@@ -1084,7 +1234,7 @@ Conversions:
 | `(eo::to_z t)` | numeral → itself; rational → floor; binary → its value; length-one string → code point |
 | `(eo::to_q t)` | rational → itself; numeral → the integral rational |
 | `(eo::to_bin w t)` | `w` a 32-bit numeral; `t` binary or non-negative numeral → width-`w` binary, modulo `2^w` |
-| `(eo::to_str t)` | string → itself; numeral in `0…196607` → the one-character string |
+| `(eo::to_str t)` | string → itself; numeral in `0…eo::max_code_point` (`196607` by default) → the one-character string |
 
 `eo::and`, `eo::or`, `eo::xor`, `eo::add`, `eo::mul` and `eo::concat` accept any
 number of arguments `≥ 2`.
@@ -1347,6 +1497,10 @@ the signature. The supplied argument must have the parameter's declared type
 when the application is type checked. Annotated and ordinary argument positions
 may be mixed freely, and the argument of `eo::quote` must be a parameter from
 the program's own parameter list.
+
+> **Implementation.** Since Ethos 0.2.6 (`NEWS.md`), a quoted parameter must
+> also agree with the binding that the types of earlier arguments give the same
+> parameter. The manual does not state this.
 
 ```smt
 (program repeat_term ((m Int) (n Int) (x (BitVec m)))
@@ -1800,17 +1954,43 @@ Reading a reference file:
 - `(assert F)` adds `F` to the **reference assertions**;
 - `(check-sat-assuming (F1 … Fn))` adds those too, since they were part of the
   query;
-- `define-fun` becomes an assertion equating the symbol with its body, unless
-  an option says to read it as a Eunoia definition instead;
+- `define-fun` and `define-const` become reference assertions that define the
+  symbol. Without parameters, `(define-fun c () T t)` or `(define-const c T t)`
+  is `(= c t)`. With parameters, `(define-fun f ((x1 T1) … (xn Tn)) T t)` is
+  `(forall (x1 … xn) (= (f x1 … xn) t))`, with `xi` the variable
+  `(eo::var "xi" Ti)`, so the signature must define `=` and a `forall` binder.
+  A defined symbol is **not** expanded in the rest of the file:
+  `(assert (f a))` is the reference assertion `(f a)`;
 - `(reset-assertions)` and `(reset)` discard what has accumulated;
 - commands beginning `get-` are parsed and ignored;
 - everything else is ignored or, if not in the grammar, a parse error.
+
+There must be **exactly one** `check-sat` or `check-sat-assuming`. What follows
+it is parsed but is not part of the query: assertions and definitions after it
+add nothing, and `reset` or `reset-assertions` after it is ignored.
+
+Two readings differ from a Eunoia file's. `(_ f i1 … in)` is SMT-LIB's indexed
+identifier, the application `(f i1 … in)` — so `((_ extract 63 32) x)` is
+`(extract 63 32 x)`, which is how a proof must spell it — where in Eunoia `_`
+is higher-order application and bypasses `f`'s desugaring. And `let` is
+SMT-LIB's, which does not capture: binding `x` inside a `let` whose term has
+`x` free is refused, conservatively, even where the binding is never used in
+that scope.
 
 Then every `(assume <symbol> G)` must have `G` among the reference assertions.
 
 Not supported, and a parse error: `define-fun-rec`, `define-funs-rec`, `push`,
 `pop`, and solver-specific commands. Recursive definitions should be written as
 a declaration plus a quantified assertion.
+
+> **Implementation.** Ethos reads a `define-fun` with parameters as
+> `(= f (lambda (x1 … xn) t))` instead when `--reference-define-fun-ho` is
+> given; before ethos `aae2e2f3` an option read `define-fun` as a Eunoia
+> definition. `(_ bv<numeral> <width>)` is read as a binary literal. `let` can
+> be switched off with `--no-parse-let`, and is never read in a proof, which
+> uses `define` or, on `main`, `eo::define`. *(pending #315)* No `eo::` symbol
+> can be written in a reference file at all, `eo::define` included, and
+> `define` is not a reference-file command.
 
 ### 9.2 Validation up to normalization
 
@@ -1880,13 +2060,14 @@ Reproduced from the manual's appendix. Signature and proof files are
 <keyword>       ::= :<symbol>
 <attr>          ::= <keyword> <term>?
 <sexpr>         ::= <symbol> | <keyword> | <literal> | (<sexpr>*)
-<term>          ::= <symbol> | (<symbol> <term>+) | (! <term> <attr>+)
+<literal>       ::= <numeral> | <decimal> | <rational> | <binary> | <hexadecimal> | <string>
+<term>          ::= <symbol> | <literal> | (<symbol> <term>+) | (! <term> <attr>+)
 <type>          ::= <term>
 <typed-param>   ::= (<symbol> <type> <attr>*)
 <sort-dec>      ::= (<symbol> <numeral>)
 <sel-dec>       ::= (<symbol> <type>)
 <cons-dec>      ::= (<symbol> <sel-dec>*)
-<datatype-dec>  ::= (<cons-dec>+)
+<datatype-dec>  ::= (<cons-dec>+) | (par (<symbol>+) (<cons-dec>+))
 <lit-category>  ::= '<numeral>' | '<decimal>' | '<rational>' | '<binary>' | '<hexadecimal>' | '<string>'
 
 <assumption>      ::= :assumption <term>
@@ -1897,16 +2078,19 @@ Reproduced from the manual's appendix. Signature and proof files are
 <conclusion>      ::= :conclusion <term> | :conclusion-explicit <term>
 ```
 
-> **Unsettled.** This grammar does not derive several things the language
-> plainly accepts, so it should be read as an outline rather than as a
-> definition. In particular `<term>` has no `<literal>` alternative, so `5` and
-> `"abc"` are not terms; `<datatype-dec>` has no `par` alternative, so the
-> parametric datatypes of [§3.6](#36-datatypes) cannot be written; and the
-> annotated-term form `(! <term> <attr>+)` appears here and nowhere in the prose,
-> so what an annotation on a term means is undocumented. `let` and `eo::define`
-> are likewise absent — `let` is described only as a parser option that can be
-> switched off, and `eo::define` is named once in the manual's overview as a
-> binder for sharing subterms and then never mentioned again.
+*The `<literal>` and `par` alternatives were missing when this was first
+written and have since been added to the manual; they are reproduced here as
+the manual now has them (ethos `4387d4c6`).*
+
+> **Unsettled.** The annotated-term form `(! <term> <attr>+)` appears here and
+> nowhere in the prose, so what an annotation on a term means is undocumented.
+> `eo::define` is absent from the grammar and the operator lists; the manual
+> names it in its overview and now says, in passing, that its substitution
+> captures variables ([§3.2](#32-define-is-a-macro)). *(pending #315)* The
+> grammar does not say that `eo::` symbols are signature-only either; that is
+> said in prose, under the kinds of input file. `let` is described as
+> SMT-LIB's, in reference files only ([§9.1](#91-reference-inputs)), yet the
+> manual's term-evaluator example still writes one inside a program body.
 
 ---
 
@@ -1944,7 +2128,16 @@ reject signatures in use today, is open.
 
 **What does a file's role mean?** [§1.1](#11-three-file-roles). Role is decided
 by invocation, so literal normalization — and therefore term identity — is not
-determined by the text alone.
+determined by the text alone. The maximum code point is a second such setting:
+whether `"\u{30000}"` is one character or nine depends on how the checker was
+invoked ([§3.5](#35-literal-categories)). *(pending #315)* And the `eo::`
+vocabulary would exist in one role only, so whether a text parses at all would
+depend on its role.
+
+**What does `as` mean?** [§3.4](#34-ambiguous-functions),
+[§3.7](#37-overloading). Supplying an argument to an ambiguous symbol,
+qualifying one that is not, and selecting among overloads by return type are
+three readings of one syntax, and how they combine is not stated.
 
 **How much of SMT-LIB is assumed?** [§9.2](#92-validation-up-to-normalization).
 A signature's `+` is whatever the signature says it is. Nothing relates it to
@@ -1963,7 +2156,9 @@ Which operators preserve their arguments' category is observable from the
 examples and stated as a rule nowhere.
 
 **Binding.** [§4.9](#49-binder). A binder's variable list is not related to its
-body by anything. Capture and freshness have no account in the language.
+body by anything. Capture now has a stated answer — substitution captures,
+while a reference file's `let` refuses to — but freshness and shadowing still
+have no account in the language.
 
 **Discriminators and updaters.** [§3.6](#36-datatypes). Named as products of
 `declare-datatype` and then never described.
