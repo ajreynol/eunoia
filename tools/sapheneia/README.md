@@ -165,29 +165,15 @@ forms, attributes and body interpretation, with compiler checks, examples and
 diagnostics. Individual semantics sets and compiler code remain with their
 own projects.
 
-The human maintainer assigned this responsibility on 2026-09-19. The reference
-is authoritative within that remit, a role a person assigned rather than
-one the project claimed; the manual research remains a second,
-non-authoritative account. The reference was copied from Ethos's
-`tools/eoc/docs/semantics.md`; its provenance and implementation baseline are
-recorded on the page. Maintain corrections here and identify the compiler
-revision behind implementation-specific claims. Ethos removed its copy in
-`4db069ff` and its compiler documentation now links here, so the copy here is
-the only one.
+The human maintainer assigned this responsibility. The reference is authoritative
+within that remit; the manual research remains a second, non-authoritative
+account. Maintain corrections here, and identify the compiler revision behind
+implementation-specific claims. Ethos's compiler documentation links to this
+page, which is the only copy.
 
-The first maintained addition, in §2, records the compiler's string-literal
-escaping rule at a named revision. Whether that behaviour defines the language
-remains [the parent's `D1`](../../docs/discussion.md). Maintaining the reference
-does not settle open language questions.
-
-**Brought up to Ethos `4387d4c6` on 2026-12-06.** The reference now records
-the language changes since the import -- fallback cases (`:K-fallback`),
-`:args` on proof rules, `:inhabited` on sorts, `:ordered` on datatypes of the
-embedding, typed binder parameters -- in a
-[change table](docs/eos.md#changes-since-the-import) and in the sections they
-belong to. It also follows the CPC set out of Ethos: `development-cpc.eos` was
-removed in `c6844e9f`, Logos's `install/defs/Cpc.eos` is now the input set its
-examples come from, and Ethos ships only a regression fixture.
+Section 2 records the compiler's string-literal escaping rule. Whether that
+behaviour defines the language remains [the parent's `D1`](../../docs/discussion.md).
+Maintaining the reference does not settle open language questions.
 
 ## Layout
 

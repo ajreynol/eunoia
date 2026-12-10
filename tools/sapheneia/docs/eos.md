@@ -5,31 +5,16 @@ configuration files.** This is the authoritative reference maintained here for
 their syntax and meaning. Corrections and future definition updates belong in
 this document, under the [project's charter](../README.md).
 
-**Provenance.** Copied on 2026-09-19 from Ethos's
-[`tools/eoc/docs/semantics.md`](https://github.com/cvc5/ethos/blob/3ca16726ad9931872b065cdba5102ef53c8454cb/tools/eoc/docs/semantics.md)
-at commit `3ca16726ad9931872b065cdba5102ef53c8454cb`. The initial import preserves
-all twelve reference sections, with the source-relative link adjusted for this
-repository. The original copyright and license notice is retained under
-[Source license](#source-license).
-
-**Maintenance.** This is a maintained definition, not an automatically refreshed
-mirror. Ethos removed the original in `4db069ff`, and its compiler
-documentation links here instead; no automatic comparison exists. When updating compiler-specific descriptions, record
-the implementation revision checked. The import itself changed no language
-rules.
-
-**Implementation baseline: Ethos `4387d4c6`** (`main`, checked 2026-12-06),
-with Logos `c88e4c2d` for what is said of its sets. The changes to the language
-between the import and that revision are listed under
-[Changes since the import](#changes-since-the-import) and written into the
-sections they belong to.
+**Implementation baseline: Ethos `e13c7a42`**, with Logos `7d6ace3c` for what is
+said of its `Cpc.eos`. When updating a compiler-specific description, record the
+implementation revision checked.
 
 **Reading the reference.** Paths, commands, shipped sets, generated files and
 mentions of the compiler's tree below refer to the Ethos checkout at the
 baseline unless another project is named. In particular, `semantics/`
 abbreviates `tools/eoc/semantics/`, and **the input set** means the CPC
-semantics Logos keeps in `install/defs/Cpc.eos`; Ethos itself now ships only a
-small input fixture, `tools/eoc/test/semantics.eos`. Compiler checks and
+semantics Logos keeps in `install/defs/Cpc.eos`; Ethos itself ships only
+small input fixtures, under `tools/eoc/test/`. Compiler checks and
 diagnostics describe the baseline. The reference includes the semantics sets
 and the `.eos` configuration used by compiler stages and native layers.
 Individual sets and compiler code continue to be maintained in their
@@ -76,30 +61,6 @@ argument stands for in one are said by the configuration, in the forms below.
 
 ---
 
-## Changes since the import
-
-What changed in the language and its shipped configuration between the import
-(`3ca16726`, 2026-09-19) and the baseline (`4387d4c6`). Each is written into
-its section below; this list is for a reader who knew the earlier reference.
-
-| change | Ethos | where |
-| --- | --- | --- |
-| `development-cpc.eos` is removed. The CPC semantics are Logos's `install/defs/Cpc.eos` (with its own `install/defs/smt.eos`); Ethos ships `tools/eoc/test/semantics.eos`, a fixture covering its regressions, as the default input set | `c6844e9f` | [§1](#1-the-shape-of-a-run) |
-| `:K-fallback (declaration*) pattern term` gives a case of aggregate `K` that is not headed by the symbol, tried after every symbol's own case | `f7572da3` | [`:K-fallback`](#k-fallback----a-case-not-headed-by-the-symbol) |
-| A `program` named after an aggregate's program (e.g. `$eo_to_smt`) is refused; such a case is written as a fallback | `f7572da3` | [§9](#9-checks) |
-| In a case of the input, a name the pattern matched may be applied to others it matched, putting a term of the input back together | `f7572da3` | [§8](#8-casting) |
-| A `define-symbol` parameter written `(v T)` stands for itself in every aggregate, as a binder's name, type and body do | `c6844e9f` | [Parameters](#parameters) |
-| `define-rule` takes `:args (KIND*)`: what a proof rule asks of each argument for its conclusion to translate | `d0302c13` | [`define-rule`](#define-method-name-attr-define-rule-name-attr) |
-| `define-sort` takes `:inhabited`; `:bounded` and a value's `:canonical` are given `uc`, the domains of the uninterpreted sorts | `6cfb7ba7`, `d99865cd` | [`define-sort`](#define-sort-name-param-attr----the-target), [`declare-constructor`](#declare-constructor-name-param-attr----the-target) |
-| `declare-embed-datatype` takes `:ordered`; `SmtBindings` (the bindings of a `let`) is a datatype of the embedding | `f7572da3` | [`:builds`](#builds----which-datatype-of-the-embedding) |
-| New argument letters: `r` for `<real>` as well as `<rational>`, `e` for `SmtModelId`, `bs` for `SmtBindings` | `d99865cd`, `f7572da3` | [Parameters](#parameters) |
-| The native `z_max_code` (`196608`) is replaced by `z_max_code_point`, whose value each backend supplies (`eo::max_code_point` in eo-meta, `196607` by default in Lean); the eoc driver takes `--max-code-point` | `c75bebde` | [Add a native](#add-a-native) |
-
-The lexical rules of [§2](#2-lexical-structure) are unchanged: the reader in
-`sem_lang.py` was not touched in that range.
-
----
-
 ## 1. The shape of a run
 
 A **set** is one file. It compiles to a model signature and Lean termination
@@ -124,18 +85,13 @@ of a term and the value of one. Every input is compiled through it, so what it
 says is what a model of any input means, and nothing about an input is asked of
 it. A run names another with `--smt-semantics`.
 
-**`tools/eoc/test/semantics.eos` is a test fixture**: the few symbols the
-compiler regressions need (the Booleans, the list nil predicates, strings and
-sequences), plus a `dummy` symbol that exists only to exercise
-[`:term-fallback`](#k-fallback----a-case-not-headed-by-the-symbol). It is not
-a semantics of CPC. **Logos supplies the CPC semantics in
-`install/defs/Cpc.eos`**, and keeps its own copy of the target in
-`install/defs/smt.eos`; pass them with `--semantics` and `--smt-semantics` when
-targeting that development. A set named that way stands in for the shipped one
-for the run, without modifying either source set. Ethos's own
-`development-cpc.eos`, which this reference was first written against, was
-removed after the import, so the examples below that come from an input set
-are taken from Logos's file.
+**`tools/eoc/test/semantics.eos` is a test fixture**, the few symbols the
+compiler regressions need. `propositional.eos` and `integers.eos` beside it are
+smaller ones, each covering the signature it is named after. None is a semantics
+of CPC. **Logos supplies the CPC semantics in `install/defs/Cpc.eos`**, with its
+own target in `install/defs/smt.eos`, and the input examples below are taken from
+the former. A set named with `--semantics` or `--smt-semantics` stands in for the
+shipped one for the run, without modifying either.
 
 Compiling one set is four steps:
 
@@ -166,8 +122,9 @@ central file rather than what it compiles to. A file is written only where its
 text changed.
 
 The modules are `sem_lang.py` (the reader, blocks, levels, casting, and the
-entries), `sem_target.py` (the shape of what each kind of entity writes) and
-`sem_compile.py` (the driver, what each set compiles to, and `--check`).
+entries), `sem_target.py` (the shape of what each kind of entity writes),
+`sem_features.py` (which features a set may exclude) and `sem_compile.py` (the
+driver, what each set compiles to, and `--check`).
 
 ---
 
@@ -181,7 +138,7 @@ A file is a sequence of s-expressions.
 | symbol | `bvadd`, `$sm_x`, `@purify`, `<=` | anything up to whitespace, a bracket, a quote, a bar or `;` |
 | keyword | `:eval` | a symbol beginning with `:` |
 | integer | `42` | decimal digits only; `-1` is a symbol, not an integer |
-| native | `"z_+"` | a double-quoted name; see [The four levels](#7-the-four-levels) |
+| native | `"zplus"` | a double-quoted name; see [The four levels](#7-the-four-levels) |
 | comment | `; ...` | to end of line |
 
 **Inside double quotes a backslash escapes the character after it**, and that
@@ -199,9 +156,7 @@ so the paren depth is wrong from there to the end of the file. **A tool that
 reads both has to switch on the suffix.**
 
 *Recorded from the compiler's reader rather than from a statement of the
-language: `tools/eoc/compiler/sem_lang.py` at the baseline above, and at
-`8d8e028`, where the file is `tools/eoc/sem_lang.py`. Whether the divergence is
-deliberate is asked in the parent's
+language: `tools/eoc/compiler/sem_lang.py`. Whether the divergence is deliberate is asked in the parent's
 [`docs/discussion.md`](../../../docs/discussion.md) `D1` and is not settled
 here.*
 
@@ -245,7 +200,7 @@ NAME        bvadd   $sm_x   @purify   <=   smt.binary   ->
             a bar or a semicolon
 KEYWORD     :eval                       a NAME beginning with a colon
 INTEGER     42                          decimal digits, and nothing else
-NATIVE      "z_+"                       a NAME in double quotes
+NATIVE      "zplus"                     a NAME in double quotes
 STRING      "core.eo"                   likewise
 ```
 
@@ -262,6 +217,9 @@ term     ::=  NAME  |  INTEGER  |  NATIVE
 pattern  ::=  term          read as a matcher; a NAME it holds it binds,
                             and a $NAME of the embedding matches itself
 type     ::=  NAME  |  NATIVE  |  (type*)
+
+application  ::=  (NAME pattern*)       the program a case is of, applied to
+                                        what the case matches
 ```
 
 ### Forms
@@ -305,6 +263,7 @@ A file is a sequence of these.
 (define-method NAME attribute*)                     either semantics set
 (define-native-method NAME attribute*)              the native layer only
 (define-rule NAME attribute*)                       an input only
+(define-feature NAME :exclude)                      either semantics set
 
 anything else                                       refused
 ```
@@ -317,9 +276,10 @@ parameter    ::=  NAME  |  (! NAME :raw)  |  (! NAME :type) | (NAME type)
 attribute    ::=  :AGGREGATE [pattern] term     a case of that aggregate
                |  :HELPER (pattern*) term       a case of its helper, one
                                                 pattern per argument
-               |  :AGGREGATE-fallback (declaration*) pattern term
-                                                a case of that aggregate not
-                                                headed by the symbol
+               |  :case (declaration*) application term
+                                                a case of a program that is
+                                                not about the entry alone
+               |  :alias type                 define-sort only
                |  :builds NAME                required on declare-constructor
                |  :overload NAME
                |  :exclude
@@ -333,8 +293,9 @@ case         ::=  (pattern term)
 
 `:AGGREGATE` and `:HELPER` stand for the names the set declared -- `:typeof`,
 `:value` and `:eval` in semantics/smt.eos, `:term`, `:type` and `:is-list-nil`
-in an input set. `:AGGREGATE-fallback` is the aggregate's name with
-`-fallback` appended, e.g. `:term-fallback`.
+in an input set. `:case` is one attribute whatever it gives a case of, the
+program being named in what follows it, and any entry that may say an
+`:AGGREGATE` may say it.
 
 An attribute that gives a case may be written more than once, each occurrence
 adding one. Whether it was given a pattern is read off what follows: a value is
@@ -371,16 +332,17 @@ emitted:
 smt.eos                             Logos's install/defs/Cpc.eos
 the vocabulary of the embedding     the vocabularies of the two layers
 the types                           the core symbols -- ite, =, distinct
-the values                          arithmetic
-the literals                        arrays
-the core symbols                    bit-vectors
-arithmetic                          strings, sequences, regular expressions
-arrays                              sets
-bit-vectors                         datatypes and tuples
-strings, sequences                  quantifiers, skolems, and lambda
-sets                                the type constructors
-the methods of the embedding        the methods of the signature,
-                                    and what its proof rules ask (:args)
+the datatypes a value is built over arithmetic
+the values                          arrays
+the literals                        bit-vectors
+the core symbols                    strings, sequences, regular expressions
+arithmetic                          sets
+arrays                              datatypes and tuples
+bit-vectors                         quantifiers, skolems, and lambda
+strings, sequences                  the type constructors
+sets                                the methods of the signature,
+the binders                         and what its proof rules ask (:args)
+the methods of the embedding
 ```
 
 The target set includes the constructors and programs of its datatype model.
@@ -431,6 +393,26 @@ the programs its cases name in its own block.
 
 Naming the same block twice is an error.
 
+### What a run takes
+
+The compiler writes every block of a set. The model-smt stage then takes the ones
+the input needs, starting from
+
+- the symbols the input declares;
+- the literals it gives a type to with `declare-consts`;
+- the blocks that say [`:keep`](#keeping-a-symbol-the-input-trims-away);
+- what the template, `plugins/model_smt/model_smt.eo`, names itself, such as
+  `Bool`;
+
+and adding every block these name, transitively. Types, values and literals are
+taken this way as symbols are, so a calculus does not say which theories it uses:
+one over `Bool` alone has no `Int` in its output. Uninterpreted sorts and
+functions are always there, since the model is defined over both.
+
+**A program brings in every type it names.** One that every calculus has should
+therefore name no type that not every calculus has; the type gives it that case
+instead, with [`:case`](#case----a-case-of-another-program).
+
 ---
 
 ## 5. The shape of what is written
@@ -460,7 +442,7 @@ two are read apart by the form that declares one.
 | kind | declared by | writes, per entity |
 | --- | --- | --- |
 | a symbol of the **target**, `semantics/smt.eos` | `define-symbol` | a constant of the embedding and the macro that applies it; a case of `$smtx_typeof` under `:typeof`; a case of `$smtx_model_eval` under `:value`, or the program it hands its work to under `:eval` |
-| a type of the **target**, `semantics/smt.eos` | `define-sort` | a constant of the embedding and the macro that applies it; a case of `$smtx_type_wf_rec` under `:wf`, of `$smtx_type_bounded` under `:bounded`, of `$smtx_type_default` under `:default`, of `$smtx_inhabited_type` under `:inhabited` |
+| a type of the **target**, `semantics/smt.eos` | `define-sort` | a constant of the embedding and the macro that applies it; a case of `$smtx_type_wf_rec` under `:wf`, of `$smtx_type_bounded` under `:bounded`, of `$smtx_type_default` under `:default`, of `$smtx_inhabited_type` under `:inhabited`. One that says `:alias` writes the macro alone |
 | a value of the **target**, `semantics/smt.eos` | `declare-constructor` | a constant of the embedding and the macro that applies it; a case of `$smtx_typeof_value` under `:typeof`, of `$smtx_value_canonical` under `:canonical` |
 | a literal of the **target**, `semantics/smt.eos` | `define-literal` | a constant of the embedding and the macro that applies it; the two cases a symbol writes, `:typeof` and `:value`, over what it carries rather than over terms |
 | a symbol of an **input**, e.g. Logos's `install/defs/Cpc.eos` | `define-symbol` | a case of `$eo_to_smt` under `:term`; a case of `$eo_to_smt_type` under `:type`; the predicate the desugar stage asks under `:is-list-nil` |
@@ -469,15 +451,15 @@ two are read apart by the form that declares one.
 | a definition of a **native layer**, `plugins/lean_meta/lean.eos` and `plugins/smt_meta/smt-vc.eos` | `define-native-method` | one block of the layer a backend's generated text is written over: the text it is, under `:lean-impl` for the Lean backend and `:smt-impl` for the SMT-LIB one. Where the block can come out is read off that text rather than declared beside it, see `lean_needs` and `vc_needs` in `tools/eoc/compiler/sem_compile.py`, and it is emitted only where the compilation of an input reaches it, or when it says `:keep`. It names the native the way the backend spells it; whatever else it defines is private to the entry, which `impl_native_` rather than `native_` is what says on the Lean side |
 | a method, either set | `define-method` | nothing of the model: what is said about a program is said to a stage -- the Lean clause of `:lean`, which is written into the Lean file of the set, and `:exclude` |
 | a rule of an **input**, e.g. Logos's `install/defs/Cpc.eos` | `define-rule` | the same, for a proof rule: that it is left out, or under `:args` what it asks of its arguments, which reaches the eoc driver as a `; $eoc-rule-args` line at the head of the generated file |
+| a **feature**, either set | `define-feature` | nothing of any signature: that the run goes without it, which is written at the head of what both sets compile to as a `; $eoc-exclude feature NAME` line and given by the eoc driver to every stage as `--without=NAME` |
 | an **aggregate** of the model, `plugins/model_smt/model_smt.eos` | `declare-aggregate-method` | nothing of any signature: it declares one of the programs a symbol contributes a case to, saying under `:case` what the compiler names a symbol's case and under `:into` the marker of `plugins/model_smt/model_smt.eo` the cases are written at. `:helper` and `:forward` name the programs written over values that the cases hand their work to, and where those are declared ahead of the aggregate |
 | a **datatype of the embedding**, `plugins/model_smt/model_smt.eos` | `declare-embed-datatype` | nothing of any signature: it names what a constructor of the datatype is declared as (`:cons`), the macro that applies it (`:macro`) and the template markers its constructors are written at (`:own-into`, `:into`); `:ordered` says values are ordered over it, so the lean-meta stage writes it an ordering key. See [`:builds`](#builds----which-datatype-of-the-embedding) |
 | an **aggregate** of the desugar stage, `plugins/desugar/desugar.eos` | `declare-aggregate-method` | the same form, and it says only its name: what a symbol writes under it is not spliced into one program but written out as a program of its own, named for the symbol, into `tools/eoc/out/user_desugar.eo`. The stage asks for one by that name, so there is nothing for `:case` or `:into` to be and saying either is refused. The nil predicate of an n-ary symbol is the one such |
 
 So the attribute names an entity may carry -- `:typeof`, `:value`, `:eval`,
-`:wf`, `:bounded`, `:default`, `:inhabited`, `:term`, `:type`, `:is-list-nil`,
-and the `-fallback` form of each -- come from `sem_target.py`, and so does what an
-argument stands for in each, which the sections below refer to as the
-aggregate's `:stands-for`.
+`:wf`, `:bounded`, `:default`, `:inhabited`, `:term`, `:type`, `:is-list-nil` --
+come from `sem_target.py`, and so does what an argument stands for in each, which
+the sections below refer to as the aggregate's `:stands-for`.
 
 `sem_target.py` gives each as the text it produces, with holes -- `{symbol}`
 for the name of the symbol and `{i}` for the number of an argument -- so it is
@@ -547,18 +529,17 @@ their helper attributes. For the two sets in the tree:
 
 | set | attributes |
 | --- | --- |
-| `semantics/smt.eos`, a `define-symbol` | `:typeof`, `:value`, `:eval`, `:overload`, `:exclude`, `:keep` |
-| `semantics/smt.eos`, a `define-sort` | `:wf`, `:bounded`, `:default`, `:inhabited`, `:overload`, `:exclude`, `:keep` |
-| an input set, a `define-symbol` | `:term`, `:type`, `:is-list-nil`, `:term-fallback`, `:type-fallback`, `:overload`, `:exclude`, `:keep` |
-| `semantics/smt.eos`, a `declare-constructor` | `:typeof`, `:canonical`, `:builds`, `:overload`, `:exclude`, `:keep` |
-| `semantics/smt.eos`, a `define-literal` | `:typeof`, `:value`, `:overload`, `:exclude`, `:keep` |
+| `semantics/smt.eos`, a `define-symbol` | `:typeof`, `:value`, `:eval`, `:case`, `:overload`, `:exclude`, `:keep` |
+| `semantics/smt.eos`, a `define-sort` | `:wf`, `:bounded`, `:default`, `:inhabited`, `:case`, `:alias`, `:overload`, `:exclude`, `:keep` |
+| an input set, a `define-symbol` | `:term`, `:type`, `:is-list-nil`, `:case`, `:overload`, `:exclude`, `:keep` |
+| `semantics/smt.eos`, a `declare-constructor` | `:typeof`, `:canonical`, `:case`, `:builds`, `:overload`, `:exclude`, `:keep` |
+| `semantics/smt.eos`, a `define-literal` | `:typeof`, `:value`, `:case`, `:overload`, `:exclude`, `:keep` |
 | a `define-method`, either set | `:lean`, `:exclude` |
 | a `define-rule`, an input set | `:exclude`, `:args` |
+| a `define-feature`, either set | `:exclude`, which it has to say |
 
-Each aggregate `K` the model splices also gives a `:K-fallback` attribute, see
-[below](#k-fallback----a-case-not-headed-by-the-symbol); the input's
-`:term-fallback` is the one a set in the tree uses. An aggregate of the desugar
-stage has no program to splice into, so `:is-list-nil-fallback` is refused.
+`:case` gives a case of a program that is not about the entry alone, see
+[below](#case----a-case-of-another-program).
 
 Every attribute that gives a case has the macros of its file expanded out of it
 before anything else sees it, and every one may be **given more than once**,
@@ -580,48 +561,72 @@ tells the two apart without marking either.
 A case binds **only what its own pattern matches**, and the program declares
 one parameter per name it bound, in the order the pattern bound them. So the
 two cases above bind a different thing in the same place, and a return that
-names something its pattern did not bind is an error rather than a program that
-will not load. The program declares as many parameters as the widest case
+names an argument its pattern did not bind is an error rather than a program
+that will not load. The program declares as many parameters as the widest case
 needs.
 
 Beside the arguments, a body may name what `:context` and `:own` declare -- the
 model of an evaluation, the type a transformation is of -- and each stands for
 itself.
 
-#### `:K-fallback` -- a case not headed by the symbol
+#### `:case` -- a case of another program
 
-A case of an aggregate normally matches the symbol applied to its arguments. A
-fallback matches more than that -- any application headed by a lambda, say --
-and is written with its own binders, pattern and return:
+A case of an aggregate matches the symbol or the type applied to its arguments.
+`:case` gives a case of a program that is not about the entry alone. It takes the
+binders, the program applied to what the case matches, and what it returns:
+
+```lisp
+(define-sort RegLan ()
+  :wf "false"
+  :default (smt.re "re.none")
+  :case () ($smtx_type_wf RegLan) "true"
+  :case ((r1 SmtRegLan) (r2 SmtRegLan))
+    ($smtx_model_eval_= (smt.re r1) (smt.re r2))
+    (smt.bool ("re_ext_eq" r1 r2)))
+```
+
+The case is there exactly where the entry is, so equality says something of
+regular languages only in a calculus that has them.
+
+| the program | example | its cases are tried |
+| --- | --- | --- |
+| an aggregate of the set's role | `$eo_to_smt`, `$smtx_typeof`, `$smtx_model_eval` | after every symbol's own case, before the template's general ones |
+| a `program` of the same set | `$smtx_type_wf` | before the program's own |
+| the one a symbol's `:eval` cases are written to | `$smtx_model_eval_=` | before the symbol's own |
+
+Any other program is refused. Cases that several entries give one program stand
+in the order of the entries.
+
+The binders are written as a program's parameters are. A program of the set
+declares them beside its own, so one name may not have two types. An aggregate is
+declared in the template, so the binders of its cases have to be names declared
+there, which the compiler does not check.
+
+Given to an aggregate, a `:case` is how a symbol says what *applying* it means.
+In an input, what the case matched may be put back together, as `(f x1)` is here,
+see [Casting](#8-casting):
 
 ```lisp
 (define-symbol dummy ()
   :keep
   :term none
-  :term-fallback ((T Type) (U Type) (T1 Type) (f (-> U T)) (y U) (x1 T1))
-    (_ (f x1) y)
+  :case ((T Type) (U Type) (T1 Type) (f (-> U T)) (y U) (x1 T1))
+    ($eo_to_smt (_ (f x1) y))
     (apply (f x1) y))
 ```
 
-The first value is a list of declarations, written as a program's parameters
-are, which says which names of the pattern are variables; the second is the
-pattern, matched as the aggregate's program matches its subject; the third is
-what it returns. Beside them a fallback may name what the aggregate's
-`:context` declares, as an ordinary case may.
+A `:case` of `$smtx_model_eval` binds terms rather than their values, so it is the
+one case that names the evaluator, and it takes the model as a binder. For a
+`lambda`, which no shipped target set has:
 
-The compiler writes it as a program of the aggregate's own name holding the one
-case (here `$eo_to_smt`), and the model-smt stage splices that case **after
-every symbol's own case** (see `DefsBlock::d_last` in
-`plugins/model_smt/defs_reader.h`), so it never takes what a symbol's case
-matches. It belongs to the symbol that gives it: it is written exactly when
-that symbol's block is, which is why the fixture above says `:keep`. This is
-also the only way a program may carry an aggregate's name; a hand-written
-`program $eo_to_smt` is refused, see [Checks](#9-checks).
+```lisp
+  :case ((M SmtModel) (s <string>) (T SmtType) (x1 SmtTerm) (x2 SmtTerm))
+    ($smtx_model_eval M (apply (lambda s T x1) x2))
+    ($smtx_model_eval ("model_push" M s T ($smtx_model_eval M x2)) x1)
+```
 
-The example is the fixture in `tools/eoc/test/semantics.eos`, whose fallback
-returns what the generic application case of `$eo_to_smt` would, and so says
-nothing new; it is there so the form is covered. As of Logos `c88e4c2d` no set
-in Logos uses a fallback.
+What it evaluates has to be a subterm of what it matched, the evaluator being a
+structural recursion in the generated Lean.
 
 #### A case of the helper
 
@@ -693,11 +698,7 @@ with `define-method`, a proof rule with `define-rule`.
 
 The first line is from `tools/eoc/test/semantics.eos`, where the fixture leaves
 out the `lambda` that `Builtin-theory.eo` declares; the other two show the form
-for a method and a rule. Logos's CPC set once excluded `lambda` and the
-beta-reduction methods and rule the same way; as of `c88e4c2d` CPC has no
-beta-reduction rule, and the set transforms a `lambda` into a stub, a curried
-chain of `lam` with no type and no value (`$eo_to_smt_lambda_curry`), so it
-excludes nothing.
+for a method and a rule.
 
 An excluded entity contributes to nothing, so no case and no program is written
 for it. What is written instead is `(echo "eoc-exclude KIND NAME")`, the kind
@@ -722,9 +723,12 @@ those rules never mention. `:keep` says a symbol is not to be left out:
 
 It is for a symbol the *embedding* names rather than the input: `ite` and `=`
 are what the hand-written proofs about the generated Lean are written over,
-whatever a calculus trims away. What is written is `(echo "eoc-keep symbol X")`,
-which `DefsFile::select` in `plugins/model_smt/defs_reader.cpp` honours, keeping
-the block the way one of a declared symbol is.
+whatever a calculus trims away. A type, a value or a literal says it for the same
+reason. What is written is `(echo "eoc-keep symbol X")`, which `DefsFile::select`
+in `plugins/model_smt/defs_reader.cpp` honours, keeping the block the way one of a
+declared symbol is. Everything the entry names is kept with it, so one over the
+datatypes cannot say it where they are
+[excluded](#define-feature-name-exclude----either-set).
 
 #### `:overload NAME`
 
@@ -799,21 +803,29 @@ A type that says nothing about an attribute is answered for by the program the
 cases are spliced into: it is well-founded, it is not bounded, it has no
 default, and it is inhabited.
 
-A type is the **embedding's own**, so every block one opens is kept whether or
-not the input declares the name, as if it had said `:keep`: a calculus trimmed
-to a handful of rules has the whole of `SmtType` all the same. The order the
-types stand in here is the order their constructors are given, and `typeKey` in
-the generated `SmtValueOrder` -- so which values count as canonical -- follows
-it, so a type is added at the end rather than in the middle.
+A type is taken by need, see [What a run takes](#what-a-run-takes). The types
+taken stand in the order the set gives them, which `typeKey` in the generated
+`SmtValueOrder` follows -- so which values count as canonical does too -- and a
+type is therefore added at the end rather than in the middle.
 
 Types the embedding uses to represent declarations, including `Datatype`,
 `TypeRef`, `USort`, `FunType` and `DtcAppType`, are also declared by the target
 set. Their helper programs and template cases jointly define their behavior.
 
-Aliases such as `Array`, which is a `Map`, and `String`, which is a
-`(Seq Char)`, stand in the embedding template because a bare name at type level is `$tsm_X` whichever signature writes
-it, so an input that names an array is written against the embedding's `Array`;
-a macro would carry only across the files of the set that declared it.
+#### `:alias` -- a type under a second name
+
+```lisp
+(define-sort Array (I E) :alias (Map I E))
+
+(define-sort String () :alias (Seq Char))
+```
+
+It compiles to the macro alone, `$tsm_Array`, with no constructor. The type it
+stands for answers for it, so it says none of `:wf`, `:bounded`, `:default` and
+`:inhabited`. A `define-macro` carries only across its own set; an alias is a type
+like any other, so an input set may write it.
+
+The body is cast as a type. A macro is not expanded in it.
 
 ### `(declare-constructor NAME (param...) attr...)` -- the target
 
@@ -824,7 +836,7 @@ written over the values.
 
 ```lisp
 (declare-constructor Set ((m SmtMap)) :builds SmtValue
-  :typeof ($smtx_map_to_set_type (smt.typeof_map_value m))
+  :typeof ($smtx_map_to_set_type ($smtx_typeof_map_value m))
   :canonical ("and" ($smtx_map_canonical uc m)
                ("veq" ($smtx_map_get_default m) smt.false)))
 ```
@@ -869,7 +881,7 @@ holding another of it, and one that holds something else says so.
 
 Which datatypes there are is not this file's to say: each is declared once with
 `declare-embed-datatype` in
-[`plugins/model_smt/model_smt.eos`](https://github.com/cvc5/ethos/blob/4387d4c6/plugins/model_smt/model_smt.eos),
+[`plugins/model_smt/model_smt.eos`](https://github.com/cvc5/ethos/blob/e13c7a42/plugins/model_smt/model_smt.eos),
 beside the aggregates, and that declaration is what says what a constructor of
 it is called and where the declarations are written. Nothing else holds those
 names -- not this file, and not the stage that reads what it compiles to.
@@ -891,10 +903,9 @@ vocabulary block is the one place the macro of a value is named. The block a
 value opens is named after its constructor for the same reason a type's is not:
 `Seq` is a type and a value both, and a block is named once.
 
-Like the types, the values are the embedding's own, so every block one opens is
-kept whatever a calculus declares, and they stand in the order their
-constructors are given -- `valueKey` in the generated `SmtValueOrder` follows
-it -- so a value is added at the end.
+Like the types, the values are taken by need, and those that are taken stand in
+the order the set gives them -- `valueKey` in the generated `SmtValueOrder`
+follows it -- so a value is added at the end.
 
 ### `(define-literal NAME (param...) attr...)` -- the target
 
@@ -904,7 +915,7 @@ way a value does, and the two cases a symbol writes.
 
 ```lisp
 (define-literal Binary ((w <numeral>) (v <numeral>))
-  :typeof ("ite" ("and" ("z_<=" 0 w) ("z_=" v ("mod_total" v ("z_pow2" w))))
+  :typeof ("ite" ("and" ("zleq" 0 w) ("zeq" v ("mod_total" v ("z_pow2" w))))
             (BitVec ("z_to_n" w))
             none)
   :value (smt.binary w v))
@@ -921,10 +932,8 @@ is asked for. That is the whole of the difference from a `define-symbol`, whose
 arguments are terms and stand for what is asked of them.
 
 The cases go where a symbol's go, into `$smtx_typeof` and `$smtx_model_eval`,
-and stand before them. So do the constructors: a literal is the embedding's own
-and its block is kept whatever a calculus declares, and the order of the
-constructors of the embedding is the order the configuration gives, which the
-generated `SmtTerm` follows. A literal is therefore added at the end.
+and stand before them. So do the constructors, in the order the set gives them,
+which the generated `SmtTerm` follows. A literal is therefore added at the end.
 
 The block a literal opens is named after the constructor it declares, since
 `String` is a type and a literal both. That is also what tells the stage
@@ -950,14 +959,22 @@ takes: what is said is said about the whole of it.
 **`:lean`** is the Lean text that follows the definition the lean-meta stage
 writes for the program: why its recursion terminates, and anything that has to
 be proved once about the definition. It is appended as it stands, so it is
-written as a string, over as many lines as it takes:
+written as a string, over as many lines as it takes. A `program` the set writes
+says it after its own cases instead, so that the one program is one entry:
 
 ```lisp
-(define-method $smtx_field_type_default
+(program $smtx_field_type_default
+  ((s <string>) (T SmtType) (dd SmtDatatypeDecl) (ddF SmtDatatypeDecl))
+  :signature (SmtDatatypeDecl SmtType SmtDatatypeDecl) SmtValue
+  (
+  (($smtx_field_type_default dd (TypeRef s) ddF) ($smtx_datatype_decl_default s dd ddF))
+  (($smtx_field_type_default dd T ddF) ($smtx_type_default T))
+  )
   :lean "termination_by T ddF => 2 * (sizeOf T + sizeOf ddF) + 3
 decreasing_by
   all_goals simp_wf
-  all_goals omega")
+  all_goals omega"
+)
 ```
 
 The clauses of a set are written to the Lean file of that set, in the order the
@@ -1002,6 +1019,24 @@ the compiler writes `; $eoc-rule-args RULE KIND...` at its head. A rule that
 says `:exclude` asks nothing, so saying `:args` beside it is refused. The
 examples are from Logos's `install/defs/Cpc.eos`.
 
+### `(define-feature NAME :exclude)` -- either set
+
+```lisp
+(define-feature datatypes :exclude)
+```
+
+A feature is a part of the SMT-LIB language that a *proof* may use whatever its
+signature declares, so unlike a theory it cannot be taken by need. A run has it
+unless either set excludes it. `datatypes` is the only one: `declare-datatypes`,
+and the constructors, selectors and testers of what it declares.
+
+An excluded feature is absent from the Lean, the Rust, the verification conditions
+and the generated proof parser, so the checker accepts no proof that declares a
+datatype. A signature that declares one, or uses `eo::dt_constructors` or
+`eo::dt_selectors`, is an error, and so is a symbol whose semantics needs one. The
+datatype entries of a target set stay as they are: nothing needs them, so nothing
+takes them.
+
 ### `(program NAME (param...) :signature (T...) R (case...))`
 
 One program of the embedding, written **exactly as a definitions file writes
@@ -1040,8 +1075,12 @@ a symbol of the embedding writes, see `DefsBlock::d_keep`.
 
 `$eo_to_smt` and `$eo_to_smt_type` in `plugins/model_smt/model_smt.eo` ask an
 input's set for that one by name: which datatype names a calculus keeps for
-itself is a convention of the calculus, not of the embedding. **An input set
-has to define it**, and one that does not fails when the stage runs.
+itself is a convention of the calculus, not of the embedding. An input set that
+does not define it keeps none.
+
+A program whose every case is given by other entries, with
+[`:case`](#case----a-case-of-another-program), is written with none of its own,
+`()`.
 
 **The signature is what says how a case is read**, place by place. A place
 whose declared type is one of the input is taken as the input wrote it, and
@@ -1095,7 +1134,7 @@ or trimmed with them; and a name it defined would be one more thing that has to
 be kept in step by hand.
 
 So a set says what a theory **does**, and what the embedding **is** is
-declared apart from it. Where that line falls is narrower than it once was.
+declared apart from it.
 The *type* a map value is built over, `$smt_Map`, is declared in
 `plugins/model_smt/model_smt.eo`, with the handful of constants the embedding
 cannot be written without; but the constructors that build one are the set's --
@@ -1122,8 +1161,8 @@ difference, and it falls on a bare name and a whole number alone:
 | level | said by | `f`, a bare name | `0`, a whole number |
 | --- | --- | --- | --- |
 | native | a `<...>` type, e.g. `<numeral>` | must be bound | `$native_z_zero` |
-| value | `SmtValue` | `$smtx_model_eval_f` | `$vsm_z_zero` |
-| term | `SmtTerm` | `$sm_f` | `$sm_z_zero` |
+| value | `SmtValue` | `$smtx_model_eval_f` | `($vsm_Numeral $native_z_zero)` |
+| term | `SmtTerm` | `$sm_f` | `($sm_Numeral $native_z_zero)` |
 | type | `SmtType` | `$tsm_f` | -- |
 
 Two further levels appear in a signature but have no names of their own:
@@ -1132,7 +1171,7 @@ is; and `input`, for a type of the input, whose terms are taken as the input
 wrote them.
 
 The level of an **argument** is read off the declaration of what it stands
-under, so `($vsm_numeral 0)` puts a native where `(bvudiv x 0)` puts a value; a
+under, so `($vsm_Numeral 0)` puts a native where `(bvudiv x 0)` puts a value; a
 place the declaration leaves open, as a branch of `ite` is, is of the level
 around it. The vocabulary is read from `plugins/desugar/native_embed.eo`,
 `plugins/desugar/eo_desugar.eo`, `plugins/desugar/eo_desugar_native.eo` and
@@ -1161,7 +1200,7 @@ input -- and cast into the deep embedding.
 | a name of the *input* | itself where the input is wanted; the aggregate of the level applied to it where the embedding is |
 | `(f x)`, where `f` and `x` are names the case matched of the input | the term of the input they were matched from, put back together, and read as such a name is: itself where the input is wanted, transformed where the embedding is. Only names the case matched may be put together this way |
 | `3` | the whole number, as that level writes one |
-| `"ite"`, `("z_<=" a b)` | `$native_ite`, `($native_z_<= <a> <b>)` -- a native, named without the `$native_` it is defined under |
+| `"ite"`, `("zleq" a b)` | `$native_ite`, `($native_zleq <a> <b>)` -- a native, named without the `$native_` it is defined under |
 | `(eo::define ((v e)) body)` | the same, with `v` standing for itself in `body`, and `e` written at the level the body reads `v` at |
 
 An `eo::define` whose body reads the name back **at most once**, or whose value
@@ -1186,8 +1225,11 @@ with the name to use instead:
 | a name the compiler writes, e.g. `$smtx_model_eval_X`, `$eoc_eval_X` | write `X`, the symbol it was written for; naming the symbol is the whole of how a body reaches it |
 | `$eo_to_smt`, `$eo_to_smt_type`, `$smtx_model_eval` | the aggregate this case is a part of; the place a name stands in already says it |
 
-Naming the *operator* a native is defined as -- `"zleq"` for `$native_z_<=` --
-is likewise refused with the name to use.
+The last has one exception: a [`:case`](#case----a-case-of-another-program) given
+to `$smtx_model_eval` may name it in what it returns.
+
+Naming the *operator* a native is defined as -- `"int.pow2"` for
+`$native_z_pow2` -- is likewise refused with the name to use.
 
 ### What a `$`-name is
 
@@ -1201,13 +1243,13 @@ uses in its opening vocabulary section with macros, under one prefix per layer:
 
 | prefix | the layer | example |
 | --- | --- | --- |
-| `smt.` | the SMT-LIB signature and its methods | `smt.binary`, `smt.map_lookup`, `smt.typeof` |
+| `smt.` | the SMT-LIB signature and its methods | `smt.binary`, `smt.bit_true`, `smt.typeof_value` |
 | `eo.` | the input, as the desugar stage embeds it | `eo.list_cons`, `eo.var`, `eo.numeral` |
 
 ```lisp
 (define-macro smt.binary (w v)      ($vsm_Binary w v))
-(define-macro smt.map_lookup (m i)  ($smtx_map_lookup m i))
-(define-macro smt.bit_true ()       $vsm_Binary_bit_true)
+(define-macro smt.typeof_value (v)  ($smtx_typeof_value v))
+(define-macro smt.bit_true ()       ($vsm_Binary 1 1))
 (define-macro eo.list_cons (x xs)   ($eo_List_cons x xs))
 ```
 
@@ -1233,7 +1275,7 @@ is one of them:
 | kind | example | why a `$` |
 | --- | --- | --- |
 | a program the configuration writes | `$smtx_typeof_bv_op_2`, `$eo_to_smt_exists` | it is a program of this set, named as itself -- never under a name the compiler writes, see [Casting](#8-casting) |
-| either layer, in the vocabulary section | `$vsm_Binary`, `$smtx_map_lookup`, `$eot_Var` | that section is where the two layers are named; everywhere else writes `smt.` or `eo.` |
+| either layer, in the vocabulary section | `$vsm_Binary`, `$smtx_typeof_value`, `$eot_Var` | that section is where the two layers are named; everywhere else writes `smt.` or `eo.` |
 | either layer, in a **declaration** | `$vsm_Seq` in a shape's `:match`, `$smtx_typeof` in an aggregate's `:program` | naming the embedding is what a declaration is for |
 | the name of an **overload** | `$eoo_-.2` in an entry's `:overload` | it is the name the desugar stage gives that symbol, so the entry says it as it is |
 | a **type** of the input, in a signature | `$eo_Term`, `$eo_List` | a signature is not a term, so no macro reaches it; a type of the input is named as the input names it |
@@ -1263,19 +1305,29 @@ The compiler enforces, beyond the grammar:
   for; the compiler notes what a block came to name and then checks that some
   file of the same set writes it out. This is what keeps the two halves from
   leaning on each other silently.
-- **A name a case does not bind is an error**, so a misspelt argument is caught
-  rather than becoming a symbol of the theory that does not exist.
+- **An argument a case names and does not bind is an error**, the arguments
+  being the names the entry declares. So is a name at native level that is
+  neither bound nor a native, that level having no bare names of its own.
 - **A parameter is not declared twice as two things.**
 - **A native exists and takes the right number of arguments.**
 - **A type of the embedding exists.**
 - **No program is named after an aggregate.** The aggregates' programs
   (`$eo_to_smt`, `$smtx_typeof`, ...) are the template's; a case that matches
-  more than one symbol is given by a symbol as a
-  [`:K-fallback`](#k-fallback----a-case-not-headed-by-the-symbol), which is the
-  one way such a program is written, and the order check treats it as adding a
-  case rather than defining the name.
+  more than one symbol is given by the symbol it is about, as a
+  [`:case`](#case----a-case-of-another-program).
+- **A `:case` is of a program the set or its role has**, and its binders are
+  each a name and a type.
+- **A type that says `:alias` says none of `:wf`, `:bounded`, `:default` and
+  `:inhabited`.**
+- **`define-feature` names a feature there is.**
 - **`:args` is a list of kind names**, on a rule that does not also say
   `:exclude`; which kinds exist is checked by the eoc driver, not here.
+
+**A bare name at any other level is not checked.** It is read as a name of that
+level's family whether or not a set declares one, see
+[The four levels](#7-the-four-levels), so a misspelt argument, symbol or type
+compiles, as `$sm_X`, `$smtx_model_eval_X` or `$tsm_X`. What fails is the
+generated file, in a run that reaches it.
 
 `--check` writes nothing, and reports:
 
@@ -1290,7 +1342,8 @@ The configuration does not state that: blocks are emitted in the order the
 files read, and the order is then confirmed. A program written over values is
 exempt, since the stage that reads the file forward declares every one of them
 before it defines any; which programs those are is read off the aggregates'
-`:helper`.
+`:helper`. A `:case` is checked where it will stand, in the program it is of,
+rather than where it is written.
 
 No pair of spellings is listed by hand: each constructor is folded into the
 macro that applies it and each native into the name it is defined under, both
@@ -1388,6 +1441,10 @@ of it: a case matches one by writing it, and what the pattern binds is read off
 its declaration. If putting one back together is an idiom, write a macro for it
 in the section of its theory, the way `of_width` and `of_chars` are written.
 
+Where a program other types share has a case for this one alone, the type gives
+it, with [`:case`](#case----a-case-of-another-program). If hand-written proofs over
+the generated Lean name the type, say `:keep`.
+
 If a value of it is built over something that is neither a native nor a value
 -- a list of entries, a sequence -- declare the type in `plugins/model_smt/model_smt.eo`, its naming family in
 `plugins/model_smt/model_smt.eos`, and its constructors with `:builds` in the
@@ -1417,8 +1474,8 @@ argument of it is and, where the operator it forwards to is not its own name,
 what that operator is:
 
 ```lisp
-(declare-native binary_nand ((w <numeral>) (n1 <numeral>) (n2 <numeral>))
-(declare-native z_lt ((x <numeral>) (y <numeral>)) :op "<")
+(declare-native binary_and ((w <numeral>) (n1 <numeral>) (n2 <numeral>)))
+(declare-native z_pow2 ((x1 <numeral>)) :op "int.pow2")
 ```
 
 The types an argument may be are themselves configuration, one
@@ -1446,8 +1503,7 @@ A native whose *value* is the target's to say rather than the compiler's is
 declared with no `:op` and given its value by each backend. `z_max_code_point`,
 the bound on a string character and the value of `eo::max_code_point`, is one:
 eo-meta gives it as `eo::max_code_point` and lean-meta as `196607` (SMT-LIB's
-`0x2FFFF`) unless the eoc driver is run with `--max-code-point`. It replaced
-the literal `z_max_code` (`196608`, an exclusive bound) in Ethos `c75bebde`.
+`0x2FFFF`) unless the eoc driver is run with `--max-code-point`.
 
 ### Add an attribute a symbol may carry
 
@@ -1464,10 +1520,13 @@ change and nothing has to be rebuilt.
 Write a file anywhere -- Logos keeps its own as `install/defs/Cpc.eos` -- with
 a heading, then its theories in sections. Name it with `--semantics`, which is
 what gives it the shape of an input, and it compiles to
-`tools/eoc/out/user_defs.eo` in place of the fixture the tool ships with. An
-input set has to define `$eo_to_smt_reserved_datatype_name`, see
-[`program`](#program-name-param-signature-t-r-case). Rules whose arguments need
-more than their types say carry `:args`.
+`tools/eoc/out/user_defs.eo` in place of the fixture the tool ships with. Rules
+whose arguments need more than their types say carry `:args`. A calculus whose
+proofs declare no datatype says
+[`(define-feature datatypes :exclude)`](#define-feature-name-exclude----either-set);
+one that keeps datatype names for itself defines
+[`$eo_to_smt_reserved_datatype_name`](#program-name-param-signature-t-r-case).
+`tools/eoc/test/propositional.eos` is a complete set of a few lines to start from.
 
 ---
 
@@ -1481,7 +1540,8 @@ comparison of the prose with their diagnostics. Common messages include:
 | message | cause |
 | --- | --- |
 | `write X, the type constructor, rather than the macro $tsm_X` | a type written as the macro of the embedding rather than as the type it is |
-| `X is named but this case does not bind it` | a body names something its own pattern did not match -- usually a misspelt argument |
+| `X is named but this case does not bind it` | a body names an argument of the symbol that the case's own pattern did not match |
+| `X is neither bound here nor a name of the native vocabulary` | a bare name at native level that nothing bound -- usually a misspelt argument |
 | `X names Y, which no file of sem/Z writes out` | a case reaches for a helper nothing writes |
 | `X declares nothing, so what a pattern of it binds cannot be read` | a pattern applied something the embedding does not declare |
 | `X takes N arguments, not M` | a pattern applied something to the wrong number of arguments |
@@ -1499,9 +1559,12 @@ comparison of the prose with their diagnostics. Common messages include:
 | `X is both a macro and a symbol of this set` | a macro would shadow the symbol, since a macro is matched first |
 | `X is given twice, see F` | two blocks of one name |
 | `cannot tell what block X belongs to` | a form on its own whose name says nothing; open a block with a `; -- name` line |
-| `X: a program may not be named after an aggregate; ...` | a hand-written `program` carries the name of an aggregate's program; give the case as `:K-fallback` on a symbol |
-| `X: :K-fallback gives a case of Y, which the model does not splice` | a fallback on an aggregate with no program, such as the desugar stage's `:is-list-nil` |
-| `X: :K-fallback is written (binder...) <pattern> <return>` | the first value of a fallback is not a list of declarations |
+| `X: a program may not be named after an aggregate; ...` | a hand-written `program` carries the name of an aggregate's program; give the case as `:case` on the symbol it is about |
+| `X: :case gives a case of a program of the set or of an aggregate, and Y is neither` | a `:case` of a program only the template has, of one of the other set, or of the predicate of `:is-list-nil` |
+| `X: :case is written ((name type)...) <application> <return>` | the first value is not a list of declarations, or the second is not a program applied |
+| `X: a type that says :alias is the type it names, ... so it says no ...` | `:alias` beside `:wf`, `:bounded`, `:default` or `:inhabited` |
+| `there is no feature called X; the features are ...` | a `define-feature` of something else, e.g. of a theory, which needs nothing said |
+| `a feature is one the run has unless the set says otherwise, ...` | a `define-feature` that says anything but `:exclude` |
 | `X: a term of the input is put back together only from what the case matched of it, not ...` | an application in a body mixes matched names of the input with something else |
 | `X: :args is written as a list of kinds, one to an argument, ...` | `:args` is not a non-empty list of names |
 | `X: a rule that says :exclude asks nothing of its arguments, so it says no :args` | `:args` beside `:exclude` |
@@ -1512,7 +1575,8 @@ comparison of the prose with their diagnostics. Common messages include:
 
 ## Source license
 
-The imported reference is from Ethos. Its
+This reference is derived from Ethos's
+[`tools/eoc/docs/semantics.md`](https://github.com/cvc5/ethos/blob/3ca16726ad9931872b065cdba5102ef53c8454cb/tools/eoc/docs/semantics.md). Its
 [copyright and license notice](https://github.com/cvc5/ethos/blob/3ca16726ad9931872b065cdba5102ef53c8454cb/COPYING) follows; the `AUTHORS` file it
 names is [Ethos's author list](https://github.com/cvc5/ethos/blob/3ca16726ad9931872b065cdba5102ef53c8454cb/AUTHORS).
 

@@ -93,12 +93,10 @@ disagreement goes into a ledger rather than into a correction of the manual.
 
 **Sapheneia maintains the `.eos` definition.** Its
 [`Eunoia semantics` reference](tools/sapheneia/docs/eos.md) is the authoritative
-definition maintained here for those configuration files. It was copied from
-Ethos's Eunoia compiler documentation on 2026-09-19, with its source revision
-recorded; ethos has since removed its copy and links here, as of ethos
-`30775b2`. It was last brought up to the compiler at ethos `4387d4c6`
-(2026-12-06). Corrections and future definition updates belong there; the compiler
-implementation and individual semantics sets remain with their own projects.
+definition maintained here for those configuration files, and describes the
+compiler at ethos `e13c7a42`. Corrections and future definition updates belong
+there; the compiler implementation and individual semantics sets remain with
+their own projects.
 
 **The `.eo` account does not propose language changes.** Where Eunoia is
 underspecified, the work here says where and stops. Proposing the resolution is
